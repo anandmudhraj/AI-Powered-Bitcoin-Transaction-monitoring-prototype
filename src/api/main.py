@@ -112,38 +112,47 @@ def create_app(processed_dir: Path = PROJECT_ROOT / "data" / "processed") -> Fas
             },
         }
 
+   
     @app.get("/alerts/top")
     def top_alerts(limit: Annotated[int, Query(ge=1, le=100)] = 20) -> dict[str, object]:
-        risk_rows = load_data(processed_dir)["risk"].values()
-        alerts = sorted(risk_rows, key=lambda row: float(row["risk_score"]), reverse=True)[:limit]
-        return {"alerts": [{
-            "wallet_id": row["wallet_id"],
-            "risk_score": numeric(row, "risk_score"),
-            "risk_band": row["risk_band"],
-            "reasons": [row[f"reason_{index}"] for index in range(1, 6) if row[f"reason_{index}"]],
-        } for row in alerts]}
+        risk_rows = list(load_data(processed_dir)["risk"].values())
 
-    @app.get("/wallet/{wallet_id}/network")
-    def wallet_network(wallet_id: str, limit: Annotated[int, Query(ge=1, le=20)] = 12) -> dict[str, object]:
-        """Return actual one-hop synthetic transaction relationships for a wallet."""
-        data = load_data(processed_dir)
-        if wallet_id not in data["risk"]:
-            raise HTTPException(status_code=404, detail=f"Unknown wallet: {wallet_id}")
-        transactions_path = processed_dir.parent / "raw" / RAW_TRANSACTIONS_FILE
-        connections = list(read_transactions(transactions_path, wallet_id).values())
-        for connection in connections:
-            risk = data["risk"].get(str(connection["wallet_id"]))
-            connection["risk_score"] = numeric(risk, "risk_score") if risk else None
-            connection["risk_band"] = risk["risk_band"] if risk else None
-            connection["total_amount_btc"] = round(float(connection["total_amount_btc"]), 8)
-        connections.sort(key=lambda row: (-float(row["total_amount_btc"]), str(row["wallet_id"])))
-        selected_risk = data["risk"][wallet_id]
+        # Get the highest-scoring wallets from each risk category.
+        high = sorted(
+            [row for row in risk_rows if row["risk_band"].upper() == "HIGH"],
+            key=lambda row: float(row["risk_score"]),
+            reverse=True,
+        )[:limit]
+
+        medium = sorted(
+            [row for row in risk_rows if row["risk_band"].upper() == "MEDIUM"],
+            key=lambda row: float(row["risk_score"]),
+            reverse=True,
+        )[:limit]
+
+        low = sorted(
+            [row for row in risk_rows if row["risk_band"].upper() == "LOW"],
+            key=lambda row: float(row["risk_score"]),
+            reverse=True,
+        )[:limit]
+
+        # Include alerts from all three categories.
+        alerts = high + medium + low
+
         return {
-            "wallet_id": wallet_id,
-            "risk_score": numeric(selected_risk, "risk_score"),
-            "risk_band": selected_risk["risk_band"],
-            "connections": connections[:limit],
-            "connection_count": len(connections),
+            "alerts": [
+                {
+                    "wallet_id": row["wallet_id"],
+                    "risk_score": numeric(row, "risk_score"),
+                    "risk_band": row["risk_band"].upper(),
+                    "reasons": [
+                        row[f"reason_{index}"]
+                        for index in range(1, 6)
+                        if row[f"reason_{index}"]
+                    ],
+                }
+                for row in alerts
+            ]
         }
 
     return app

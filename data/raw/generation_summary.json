@@ -1,0 +1,22 @@
+{
+  "seed": 42,
+  "wallet_count": 5000,
+  "transaction_count": 20000,
+  "network_observation_count": 20000,
+  "wallet_ip_link_count": 3105,
+  "ground_truth_count": 10612,
+  "wallet_scenario_distribution": {
+    "normal": 4600,
+    "fan_out": 100,
+    "layering": 100,
+    "peel_chain": 100,
+    "fan_in": 100
+  },
+  "transaction_scenario_distribution": {
+    "fan_out": 1603,
+    "fan_in": 1601,
+    "normal": 14388,
+    "layering": 1405,
+    "peel_chain": 1003
+  }
+}

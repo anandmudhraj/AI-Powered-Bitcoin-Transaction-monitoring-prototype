@@ -24,9 +24,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <Link className="brand" href="/" aria-label="BTC-SCOPE Overview">
+        <Link className="brand" href="/" aria-label="BITCOIN Overview">
           <span className="brand-mark">◈</span>
-          <span><strong>BTC-SCOPE</strong><small>Bitcoin Activity Intelligence</small></span>
+          <span><strong>BITCOIN</strong><small>Bitcoin Activity Intelligence</small></span>
         </Link>
         <form className="global-search" onSubmit={submitSearch}>
           <span aria-hidden="true">⌕</span>
